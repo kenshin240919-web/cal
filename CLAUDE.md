@@ -9,7 +9,15 @@
 - `static/app.js`: 화면 동작. `<form data-calc="이름">` 입력이 바뀌면 `R[이름]`이 결과를 그림.
 - `test.mjs`: 계산 검사. `build.mjs`가 먼저 실행하므로 검사가 틀리면 빌드가 멈춤.
 - 빌드: `node build.mjs` → `dist/` (첫 화면·계산기·소개·개인정보·404·sitemap·robots·llms.txt·ads.txt·CNAME). 미리보기: launch.json `cal`(포트 8797).
-- 배포: `main`에 push하면 `.github/workflows/pages.yml`이 GitHub Pages로 배포. 도메인은 Cloudflare DNS `cal` CNAME → kenshin240919-web.github.io(프록시 끔).
+- 배포: `main`에 push하면 `.github/workflows/pages.yml`이 GitHub Pages로 배포. 도메인은 Cloudflare DNS `cal` CNAME → kenshin240919-web.github.io(**12/2 19:25부터 프록시 켬**, 아래 'Cloudflare 프록시').
+
+## Cloudflare 프록시 (2026-12-02 19:25 KST 켬 — 애드센스 무효 트래픽 제한 동안 봇 차단)
+- 꺼 두었던 이유: 11/16 연결할 때 life와 같은 방식(DNS 전용)으로 넣었고, GitHub 인증서 갱신 실패·반복 리디렉션을 피하려던 것(다른 이유 없음).
+- 켜기·끄기(되돌리기)·상태: data-platform 저장소 Actions `cf-cal-proxy.yml`(`gh workflow run cf-cal-proxy.yml -f action=on|off|status`) — cal 레코드 하나만 바꿈. 또는 Cloudflare → guidejung.com → DNS → 레코드 → cal → 프록시 구름.
+- 영역 SSL 모드 `Full`(strict 아님), Always Use HTTPS 끔 → 리디렉션 반복 없음. **영역을 Flexible로 바꾸면 무한 리디렉션, Full (strict)로 바꾸면 GitHub 인증서가 끝났을 때 526** — 바꾸지 말 것. GitHub Pages 사용자 지정 도메인·Enforce HTTPS는 그대로.
+- **인증서**: 방문자는 Cloudflare 인증서(자동 갱신)를 봄. GitHub 쪽 Let's Encrypt는 **2027-02-14** 만료이고 프록시 뒤에서는 갱신이 안 될 수 있음(GitHub가 DNS에서 Cloudflare IP만 봄 — 여러 사례, 12/2 Pages 상태 `is_proxied: true`·`is_https_eligible: false`). 만료돼도 `Full`이면 원본 인증서를 검증하지 않아 방문자는 정상으로 알려짐. **2027년 1월 중순**에 `action=off` → `gh api repos/kenshin240919-web/cal/pages`의 `https_certificate.expires_at`이 늘었는지 확인 → `action=on`. 안 늘면 Pages 설정에서 도메인을 지웠다 다시 넣기. 프록시를 끈 채로 만료되면 방문자에게 인증서 오류가 보이므로 만료 뒤에는 갱신 전에 끄지 말 것.
+- 적용되는 것: Bot Fight Mode(켬, HTML에 Cloudflare 감지 스크립트 약 1KB 추가)·Cloudflare 관리 규칙. 영역 사용자 지정 규칙은 12/2 현재 0개. 다른 21개 사이트의 '옛 Windows 크롬 403'은 Worker 코드라 cal에는 없음.
+- 속도: Cloudflare 무료 요금제라 이 PC(국내)에서 미국(LAX·SEA)을 거침 — 첫 응답 0.05초 → 0.5초(12/2 curl 5번). HTML은 캐시 안 함(DYNAMIC).
 
 ## 계산기 추가
 1. `core.js`에 계산 함수, `test.mjs`에 검사 1~2줄
